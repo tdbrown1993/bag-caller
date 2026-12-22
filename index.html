@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heavy bag caller</title>
+<meta name="description" content="Boxing round timer that calls punch combinations for heavy bag work.">
+<meta name="theme-color" content="#f0ede5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bag Caller">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="mast"><h1>Heavy bag caller</h1><span>Round timer + combos</span></div>
+
+  <section class="hero" aria-label="Workout summary">
+    <div class="big" id="bigline"></div>
+    <p class="sub" id="subline"></p>
+    <button class="go" id="start" type="button">Start workout</button>
+    <p class="hint" id="nospeech" hidden>This browser has no speech voice. Combos will show on screen but not be spoken.</p>
+  </section>
+
+
+  <section class="sec" aria-labelledby="h-work">
+    <h2 id="h-work">Saved workouts</h2>
+    <p class="note" style="margin:-6px 0 10px" id="wstatus"></p>
+    <ul class="wlist" id="wlist"></ul>
+    <div class="wname">
+      <input class="txt" id="wname" maxlength="40" placeholder="Name this workout" aria-label="Workout name" autocomplete="off">
+      <button class="btn pri" type="button" id="wsave">Save as new</button>
+      <button class="btn" type="button" id="wupdate" hidden>Update</button>
+    </div>
+    <p class="note">A workout keeps the rounds, rest, calling style, combo list and round script together. Load one to train with it.</p>
+    <div class="btns">
+      <button class="btn" type="button" id="export">Export all workouts</button>
+      <label class="btn" style="display:inline-flex;align-items:center">Import workouts<input id="importfile" type="file" accept=".json,application/json" hidden></label>
+    </div>
+    <p class="note">Workouts are stored on this device. Export a file to back them up or move them to another device. Importing adds to what is here and never overwrites.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="h-timer">
+    <h2 id="h-timer">Rounds and rest</h2>
+    <div id="steppers"></div>
+    <p class="note">Tap a time to type it, like 3:00 or 1:30. A plain number means minutes.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="h-calls">
+    <h2 id="h-calls">How it calls</h2>
+    <div class="row"><span class="lab" id="l-mode">Order</span>
+      <div class="seg" role="group" aria-labelledby="l-mode"><button type="button" data-seg="mode" data-v="random">Random</button><button type="button" data-seg="mode" data-v="order">Follow list</button></div></div>
+    <div class="row"><span class="lab" id="l-style">Say</span>
+      <div class="seg" role="group" aria-labelledby="l-style"><button type="button" data-seg="style" data-v="names">Names</button><button type="button" data-seg="style" data-v="numbers">Numbers</button></div></div>
+    <label class="chk" id="restartwrap"><input type="checkbox" id="restart"> Start the list over every round</label>
+    <div class="rng"><label for="paceMin">Shortest pause between calls</label><output id="o-paceMin"></output><input type="range" id="paceMin" min="1" max="10" step="0.5"></div>
+    <div class="rng"><label for="paceMax">Longest pause between calls</label><output id="o-paceMax"></output><input type="range" id="paceMax" min="1" max="12" step="0.5"></div>
+    <div class="rng"><label for="ramp">Speed up by the last round</label><output id="o-ramp"></output><input type="range" id="ramp" min="0" max="40" step="5"></div>
+    <label class="chk"><input type="checkbox" id="announce"> Announce rounds and rest out loud</label>
+  </section>
+
+
+  <section class="sec" aria-labelledby="h-combos">
+    <h2 id="h-combos">Combos</h2>
+    <p class="note" style="margin:-6px 0 12px" id="comboinfo"></p>
+    <div id="combos"></div>
+    <div class="imp">
+      <h3>Add your own list</h3>
+      <p class="note" style="margin:0 0 8px">One combo per line. Use 1 jab, 2 cross, 3 lead hook, 4 rear hook, 5 lead uppercut, 6 rear uppercut, add b for body (3b), and words like slip, roll, pull, pivot. A line with no combo in it becomes a group name for the combos under it. Text in brackets after a combo is ignored.</p>
+      <textarea id="paste" placeholder="Jab-cross work&#10;1-2&#10;1-2-3-2&#10;Slip-1-2" spellcheck="false" aria-label="Combo list"></textarea>
+      <div class="btns">
+        <label class="btn" style="display:inline-flex;align-items:center">Choose a file<input id="file" type="file" accept=".txt,.csv,.md,text/plain,text/csv" hidden></label>
+        <button class="btn pri" type="button" id="add">Add to list</button>
+        <button class="btn" type="button" id="replace">Replace list</button>
+        <button class="btn" type="button" id="importnew">Save as new workout</button>
+      </div>
+      <p class="note">Add puts the combos into the list above. Save as new workout makes a separate named workout from just this text, using the current round settings. It uses the name box in Saved workouts, or the file name.</p>
+      <div class="btns">
+        <button class="btn" type="button" id="copylist">Copy list as text</button>
+        <button class="btn warn" type="button" id="reset">Reset to starter list</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-script">
+    <h2 id="h-script">Round script</h2>
+    <label class="chk" style="padding-top:0"><input type="checkbox" id="scripton"> Give rounds their own combo lists</label>
+    <div id="scriptbody" hidden>
+      <p class="note" style="margin:0 0 12px">Make a list for each kind of round, then pick one for every round below. The same list can be used for several rounds.</p>
+      <div id="scriptlists"></div>
+      <div class="btns" style="margin:0 0 14px"><button class="btn pri" type="button" id="addlist">Add a round list</button></div>
+      <div class="rounds-map" id="roundmap"></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-voice">
+    <h2 id="h-voice">Voice and bell</h2>
+    <label for="voice" class="lab" style="font-weight:500">Voice</label>
+    <select id="voice"></select>
+    <div class="rng"><label for="rate">Speaking speed</label><output id="o-rate"></output><input type="range" id="rate" min="0.8" max="1.6" step="0.05"></div>
+    <div class="rng"><label for="voiceVol">Voice volume</label><output id="o-voiceVol"></output><input type="range" id="voiceVol" min="0.2" max="1" step="0.05"></div>
+    <div class="rng"><label for="bellVol">Bell volume</label><output id="o-bellVol"></output><input type="range" id="bellVol" min="0" max="1" step="0.05"></div>
+    <div class="btns"><button class="btn pri" type="button" id="testvoice">Test voice and bell</button></div>
+    <label class="chk"><input type="checkbox" id="mix"> Keep music on this phone playing</label>
+    <p class="note">Off: the bell plays even with the silent switch on, but music playing on this phone itself may stop. Music on a speaker through Spotify Connect is not playing on the phone, so leave this off for that.</p>
+    <p class="note">Headphones plugged in: voice and bell play through them. Keep the screen awake while you train.</p>
+  </section>
+
+  <section class="sec" aria-labelledby="h-names" style="border-bottom:0">
+    <h2 id="h-names">Punch names</h2>
+    <div class="map" id="map"></div>
+    <div class="btns"><button class="btn" type="button" id="resetnames">Reset names</button></div>
+  </section>
+</div>
+
+
+<div id="run" hidden role="dialog" aria-label="Workout in progress" data-phase="ready">
+  <div class="r-top">
+    <div><div class="r-phase" id="r-phase"></div><div class="dots" id="r-dots" aria-hidden="true"></div></div>
+    <div class="r-round" id="r-round"></div>
+  </div>
+  <div class="r-time" id="r-time" aria-live="off">0:00</div>
+  <div class="r-bar" aria-hidden="true"><b id="r-fill"></b></div>
+  <div class="r-call" id="r-call" aria-live="polite"></div>
+  <div class="r-btns">
+    <button type="button" class="main" id="r-pause">Pause</button>
+    <button type="button" id="r-skip">Skip</button>
+    <button type="button" id="r-end">End</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
