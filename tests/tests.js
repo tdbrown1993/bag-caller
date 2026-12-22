@@ -67,3 +67,12 @@ test('cleans unsafe values from a file', ()=> {
   const w = cleanWorkout({id:'"><img>', name:'x', S:{rounds:999, mode:'??'}, combos:[{id:'"<', seq:['1','9']}, {id:'"<', seq:['2']}]}, id);
   eq([/^n\d+$/.test(w.id), w.S.rounds, w.S.mode, w.combos.length, /^n\d+$/.test(w.combos[0].id)], [true,30,'random',1,true]);
 });
+
+/* history */
+const at = (d,h=12) => new Date(2026,11,d,h).getTime(); // 21 Dec 2026 is a Monday
+test('week totals run Monday to Sunday', ()=> {
+  const L = [{at:at(20),rounds:9,workSec:900,calls:50}, {at:at(21),rounds:3,workSec:540,calls:40}, {at:at(21,18),rounds:1,workSec:60,calls:5}, {at:at(27),rounds:2,workSec:360,calls:20}, {at:at(28),rounds:9,workSec:900,calls:9}];
+  const w = weekStats(L, new Date(2026,11,23), 4);
+  eq([w.count, w.rounds, w.workSec, w.calls, w.pct, w.today, w.days], [3,6,960,65,75,2,[true,false,false,false,false,false,true]]);
+});
+test('weekly progress stops at 100%', ()=> eq(weekStats([{at:at(21)},{at:at(22)}], new Date(2026,11,22), 1).pct, 100));
