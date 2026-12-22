@@ -5,35 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Heavy bag caller</title>
 <meta name="description" content="Boxing round timer that calls punch combinations for heavy bag work.">
-<meta name="theme-color" content="#f0ede5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0b0d0b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Bag Caller">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="wrap">
-  <div class="mast"><h1>Heavy bag caller</h1><span>Round timer + combos</span></div>
+  <header class="mast"><div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><h1>Bag <em>Caller</em></h1></header>
+
+<div class="view" data-view="home">
+  <p class="hello" id="hello">Hello</p>
+  <p class="sub0">Ready to hit the bag?</p>
+
+  <section class="card weekcard" aria-label="This week">
+    <div><p class="k">This week's progress</p><p class="pct" id="weekpct">0%</p><p class="chip" id="weeknote"></p></div>
+    <div class="ring" id="ring"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>
+  </section>
 
   <section class="hero" aria-label="Workout summary">
+    <svg class="art" viewBox="0 0 200 220" aria-hidden="true">
+<g stroke="#c6f432" stroke-opacity=".16" stroke-width="2" fill="none"><circle cx="128" cy="124" r="62"/><circle cx="128" cy="124" r="88"/></g>
+<path d="M128 0v22M128 22L104 52M128 22l24 30" stroke="#8d948a" stroke-width="3" fill="none"/>
+<rect x="96" y="48" width="64" height="150" rx="26" fill="#242a22"/>
+<rect x="96" y="48" width="22" height="150" rx="11" fill="#323a2e"/>
+<path d="M96 82h64M96 164h64" stroke="#c6f432" stroke-width="7"/>
+<path d="M118 108h26l-12 17h13l-27 28 8-22h-13z" fill="#c6f432"/></svg>
+    <p class="k">Today's workout</p>
     <div class="big" id="bigline"></div>
     <p class="sub" id="subline"></p>
-    <button class="go" id="start" type="button">Start workout</button>
+    <button class="go" id="start" type="button">Start workout <span aria-hidden="true">&#9654;</span></button>
     <p class="hint" id="nospeech" hidden>This browser has no speech voice. Combos will show on screen but not be spoken.</p>
   </section>
 
+  <h2 class="bare">Quick actions</h2>
+  <nav class="quick" aria-label="Quick actions">
+    <button type="button" data-go="workout"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Rounds</span></button>
+    <button type="button" data-go="combos"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Combos</span></button>
+    <button type="button" data-go="settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg><span>Voice</span></button>
+    <button type="button" data-go="progress"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-6M12 20V4M19 20v-10"/></svg><span>Progress</span></button>
+  </nav>
 
   <section class="sec" aria-labelledby="h-work">
     <h2 id="h-work">Saved workouts</h2>
-    <p class="note" style="margin:-6px 0 10px" id="wstatus"></p>
+    <p class="note lead" id="wstatus"></p>
     <ul class="wlist" id="wlist"></ul>
     <div class="wname">
       <input class="txt" id="wname" maxlength="40" placeholder="Name this workout" aria-label="Workout name" autocomplete="off">
@@ -47,13 +70,14 @@
     </div>
     <p class="note">Workouts are stored on this device. Export a file to back them up or move them to another device. Importing adds to what is here and never overwrites.</p>
   </section>
+</div>
 
+<div class="view" data-view="workout" hidden>
   <section class="sec" aria-labelledby="h-timer">
     <h2 id="h-timer">Rounds and rest</h2>
     <div id="steppers"></div>
     <p class="note">Tap a time to type it, like 3:00 or 1:30. A plain number means minutes.</p>
   </section>
-
   <section class="sec" aria-labelledby="h-calls">
     <h2 id="h-calls">How it calls</h2>
     <div class="row"><span class="lab" id="l-mode">Order</span>
@@ -66,11 +90,23 @@
     <div class="rng"><label for="ramp">Speed up by the last round</label><output id="o-ramp"></output><input type="range" id="ramp" min="0" max="40" step="5"></div>
     <label class="chk"><input type="checkbox" id="announce"> Announce rounds and rest out loud</label>
   </section>
+  <section class="sec" aria-labelledby="h-script">
+    <h2 id="h-script">Round script</h2>
+    <label class="chk" style="padding-top:0"><input type="checkbox" id="scripton"> Give rounds their own combo lists</label>
+    <div id="scriptbody" hidden>
+      <p class="note" style="margin:0 0 12px">Make a list for each kind of round, then pick one for every round below. The same list can be used for several rounds.</p>
+      <div id="scriptlists"></div>
+      <div class="btns" style="margin:0 0 14px"><button class="btn pri" type="button" id="addlist">Add a round list</button></div>
+      <div class="rounds-map" id="roundmap"></div>
+    </div>
+  </section>
+  <button class="go" type="button" data-start>Start workout <span aria-hidden="true">&#9654;</span></button>
+</div>
 
-
+<div class="view" data-view="combos" hidden>
   <section class="sec" aria-labelledby="h-combos">
     <h2 id="h-combos">Combos</h2>
-    <p class="note" style="margin:-6px 0 12px" id="comboinfo"></p>
+    <p class="note lead" id="comboinfo"></p>
     <div id="combos"></div>
     <div class="imp">
       <h3>Add your own list</h3>
@@ -89,18 +125,27 @@
       </div>
     </div>
   </section>
+</div>
 
-  <section class="sec" aria-labelledby="h-script">
-    <h2 id="h-script">Round script</h2>
-    <label class="chk" style="padding-top:0"><input type="checkbox" id="scripton"> Give rounds their own combo lists</label>
-    <div id="scriptbody" hidden>
-      <p class="note" style="margin:0 0 12px">Make a list for each kind of round, then pick one for every round below. The same list can be used for several rounds.</p>
-      <div id="scriptlists"></div>
-      <div class="btns" style="margin:0 0 14px"><button class="btn pri" type="button" id="addlist">Add a round list</button></div>
-      <div class="rounds-map" id="roundmap"></div>
-    </div>
+<div class="view" data-view="progress" hidden>
+  <section class="sec" aria-labelledby="h-prog">
+    <h2 id="h-prog">This week</h2>
+    <p class="note lead" id="weekcount"></p>
+    <ol class="days" id="days"></ol>
+    <div class="row"><label for="goal">Workouts a week</label><select id="goal"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></div>
   </section>
+  <div class="stats">
+    <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Rounds</span><b id="st-rounds">0</b><small>this week</small></div>
+    <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Bag time</span><b id="st-time">0:00</b><small>this week</small></div>
+    <div class="stat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Calls</span><b id="st-calls">0</b><small>this week</small></div>
+  </div>
+  <section class="sec" aria-labelledby="h-hist">
+    <h2 id="h-hist">History</h2>
+    <ul class="wlist" id="history"></ul>
+  </section>
+</div>
 
+<div class="view" data-view="settings" hidden>
   <section class="sec" aria-labelledby="h-voice">
     <h2 id="h-voice">Voice and bell</h2>
     <label for="voice" class="lab" style="font-weight:500">Voice</label>
@@ -113,14 +158,21 @@
     <p class="note">Off: the bell plays even with the silent switch on, but music playing on this phone itself may stop. Music on a speaker through Spotify Connect is not playing on the phone, so leave this off for that.</p>
     <p class="note">Headphones plugged in: voice and bell play through them. Keep the screen awake while you train.</p>
   </section>
-
-  <section class="sec" aria-labelledby="h-names" style="border-bottom:0">
+  <section class="sec" aria-labelledby="h-names">
     <h2 id="h-names">Punch names</h2>
     <div class="map" id="map"></div>
     <div class="btns"><button class="btn" type="button" id="resetnames">Reset names</button></div>
   </section>
 </div>
+</div>
 
+<nav class="tabs" aria-label="Main">
+  <button type="button" data-go="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+  <button type="button" data-go="workout"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span>Workout</span></button>
+  <button type="button" data-go="combos"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Combos</span></button>
+  <button type="button" data-go="progress"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-6M12 20V4M19 20v-10"/></svg><span>Progress</span></button>
+  <button type="button" data-go="settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg><span>Settings</span></button>
+</nav>
 
 <div id="run" hidden role="dialog" aria-label="Workout in progress" data-phase="ready">
   <div class="r-top">

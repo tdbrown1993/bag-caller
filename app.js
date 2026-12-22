@@ -152,15 +152,28 @@ function mergeWorkouts(have, incoming, makeId){
   }
   return {workouts: out, added, same};
 }
+
+/* history */
+const dayKey = d => `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+/* totals for the Monday-to-Sunday week containing `now` */
+function weekStats(log, now, goal){
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay()+6)%7);
+  const days = Array.from({length:7}, (_,i)=>dayKey(new Date(start.getFullYear(), start.getMonth(), start.getDate()+i)));
+  const mine = log.filter(e => days.includes(dayKey(new Date(e.at))));
+  const sum = k => mine.reduce((a,e)=>a+(e[k]||0), 0);
+  return {count: mine.length, rounds: sum('rounds'), workSec: sum('workSec'), calls: sum('calls'),
+    pct: Math.min(100, Math.round(100*mine.length/goal)), today: (now.getDay()+6)%7,
+    days: days.map(k => mine.some(e=>dayKey(new Date(e.at))===k))};
+}
 // </pure>
 
 /* ---------- state ---------- */
 const KEY = 'heavybag.v1';
 const $ = id => document.getElementById(id);
 const DEFAULTS = {rounds:6, roundSec:180, restSec:60, readySec:10, mode:'random', style:'names', restart:false,
-  paceMin:2.5, paceMax:4.5, ramp:15, announce:true, voice:'', rate:1.1, voiceVol:1, bellVol:0.8, mix:false};
+  paceMin:2.5, paceMax:4.5, ramp:15, announce:true, voice:'', rate:1.1, voiceVol:1, bellVol:0.8, mix:false, goal:4};
 let S = {...DEFAULTS}, names = {...DEFAULT_NAMES}, combos = [], openGroups = new Set(['Foundation']);
-let script = emptyScript(), workouts = [], activeId = null, lastFile = '', armedDel = null, armedT;
+let script = emptyScript(), workouts = [], activeId = null, lastFile = '', armedDel = null, armedT, log = [];
 const WKEYS = ['rounds','roundSec','restSec','readySec','mode','style','restart','paceMin','paceMax','ramp','announce'];
 let uid = 0; const newId = () => 'c' + Date.now().toString(36) + (uid++);
 
@@ -169,13 +182,14 @@ function loadState(){
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (d){ S = {...DEFAULTS, ...d.S}; names = {...DEFAULT_NAMES, ...d.names}; combos = Array.isArray(d.combos) ? d.combos : [];
       script = cleanScript(d.script, newId);
+      log = Array.isArray(d.log) ? d.log.filter(e=>e && Number.isFinite(e.at)) : [];
       workouts = Array.isArray(d.workouts) ? d.workouts : []; activeId = workouts.some(w=>w.id===d.activeId) ? d.activeId : null; }
   } catch(e){}
   if (!combos.length) combos = starterCombos();
 }
 let saveWarned = false;
 function save(){
-  try { localStorage.setItem(KEY, JSON.stringify({S, names, combos, script, workouts, activeId})); }
+  try { localStorage.setItem(KEY, JSON.stringify({S, names, combos, script, workouts, activeId, log})); }
   catch(e){ if (!saveWarned){ saveWarned = true; toast('This browser is not saving your changes. Export your workouts to keep them.'); } }
 }
 function starterCombos(){ return parseList(STARTER).combos.map(c=>({id:newId(), seq:c.seq, group:c.group, on:true})).filter(dedupe()); }
@@ -216,7 +230,48 @@ function paintSetup(){
     $('o-'+k).textContent = k.startsWith('pace') ? S[k].toFixed(1)+' s' : k==='ramp' ? S[k]+'%' : k==='rate' ? S[k].toFixed(2)+'\u00d7' : Math.round(S[k]*100)+'%';
   });
   $('map').innerHTML = [1,2,3,4,5,6].map(n=>`<b>${n}</b><input data-n="${n}" aria-label="Spoken name for punch ${n}" value="${esc(names[n])}">`).join('');
-  paintCombos(); paintScript(); renderWorkouts();
+  paintCombos(); paintScript(); renderWorkouts(); paintProgress();
+}
+
+/* ---------- progress ---------- */
+function paintProgress(){
+  const now = new Date(), w = weekStats(log, now, S.goal);
+  $('hello').textContent = now.getHours()<12 ? 'Good morning' : now.getHours()<18 ? 'Good afternoon' : 'Good evening';
+  $('weekpct').textContent = w.pct + '%'; $('ring').style.setProperty('--p', w.pct);
+  $('weeknote').textContent = !w.count ? 'No workouts yet' : w.count>=S.goal ? 'Goal reached' : `${S.goal-w.count} to go`;
+  $('weekcount').textContent = `${w.count} of ${S.goal} workouts`;
+  $('days').innerHTML = ['M','T','W','T','F','S','S'].map((d,i)=>
+    `<li class="${w.days[i]?'on':''} ${i===w.today?'today':''}" aria-label="${w.days[i]?'trained':'no workout'}">${d}</li>`).join('');
+  $('goal').value = S.goal;
+  $('st-rounds').textContent = w.rounds; $('st-time').textContent = fmt(w.workSec); $('st-calls').textContent = w.calls;
+  $('history').innerHTML = log.length ? log.slice(-20).reverse().map(e=>`<li><div class="wi"><b>${esc(e.name)}</b><span>${
+    esc(new Date(e.at).toLocaleDateString(undefined,{weekday:'short', month:'short', day:'numeric'}))} \u00b7 ${+e.rounds} round${e.rounds===1?'':'s'} \u00b7 ${fmt(e.workSec)} \u00b7 ${+e.calls} calls</span></div></li>`).join('')
+    : '<p class="empty">Finished workouts show up here.</p>';
+}
+/* bank the time spent in the current round before leaving it */
+function bankRound(){
+  const r = run; if (!r || r.phase!=='round') return;
+  const done = r.total - Math.max(0, r.paused ? r.remain : r.phaseEnd-Date.now());
+  r.workMs += Math.max(0, done); if (done>=10000) r.done++;
+}
+function record(){
+  const r = run; if (!r || r.logged || r.workMs<30000) return;
+  r.logged = true;
+  const w = workouts.find(x=>x.id===activeId);
+  log.push({at:Date.now(), name: w ? w.name : 'Quick workout', rounds:r.done, workSec:Math.round(r.workMs/1000), calls:r.calls});
+  log = log.slice(-500); save(); paintProgress();
+}
+
+/* ---------- tabs ---------- */
+function show(view){
+  document.querySelectorAll('[data-view]').forEach(el=>{ el.hidden = el.dataset.view!==view; });
+  document.querySelectorAll('.tabs button').forEach(b=> b.dataset.go===view ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
+  scrollTo(0,0); paintProgress();
+}
+function bindTabs(){
+  document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
+  document.querySelectorAll('[data-start]').forEach(b=>b.addEventListener('click', begin));
+  $('goal').addEventListener('change', e=>{ S.goal = +e.target.value; save(); paintProgress(); });
 }
 function paintSummary(total = totalSeconds(S), on = combos.filter(c=>c.on).length){
   const what = script.on ? 'Round script on' : `${on} combo${on===1?'':'s'} in the mix`;
@@ -390,7 +445,7 @@ function loadWorkout(id){
 function renderWorkouts(){
   const act = workouts.find(w=>w.id===activeId);
   const dirty = !!act && snapOf(act.S, act.combos, act.names, act.script) !== snapOf(S, combos, names, script);
-  $('wstatus').textContent = !workouts.length ? 'Nothing saved yet. Set things up below, name it, and save.'
+  $('wstatus').textContent = !workouts.length ? 'Nothing saved yet. Set things up, name it here, and save.'
     : !act ? 'Current setup is not saved to a workout.'
     : dirty ? `Working on ${act.name} with unsaved changes.` : `Loaded: ${act.name}.`;
   $('wupdate').hidden = !dirty; if (act) $('wupdate').textContent = 'Update ' + act.name;
@@ -605,7 +660,7 @@ function begin(){
   }
   initAudio();
   decks = {};
-  run = {phase:'ready', round:1, phaseEnd:0, total:0, paused:false, remain:0, nextCallAt:0, callBusy:false, tok:0, lastSec:null, cur:null};
+  run = {phase:'ready', round:1, phaseEnd:0, total:0, paused:false, remain:0, nextCallAt:0, callBusy:false, tok:0, lastSec:null, cur:null, workMs:0, done:0, calls:0, logged:false};
   $('run').hidden = false; document.body.style.overflow='hidden';
   getWake();
   const first = firstPhase(S);
@@ -630,12 +685,13 @@ function enter(phase, round){
   paint(); paintTime(r.total);
 }
 function advance(){
+  bankRound();
   const n = nextPhase(run, S);
   if (n.phase==='done') finish(); else enter(n.phase, n.round);
 }
 function finish(){
   const r = run; r.tok++; stopSpeech(); r.phase='done'; r.cur=null;
-  clearInterval(ticker); bell(3);
+  clearInterval(ticker); bell(3); record();
   setTimeout(()=>{ if(run && run.phase==='done') speak('Workout complete. Nice work.'); }, 1500);
   try { wake && wake.release(); } catch(e){}
   paint();
@@ -653,7 +709,7 @@ function maybeCall(now,left){
   const r = run;
   if (r.callBusy || speaking || now<r.nextCallAt || left<2500) return;
   const c = nextCombo(); if(!c) return;
-  r.cur=c; r.callBusy=true; paintCall();
+  r.cur=c; r.callBusy=true; r.calls++; paintCall();
   const tok = r.tok;
   speak(wordsFor(c.seq,S.style,names).join(', '), ()=>{
     if (!run || run.tok!==tok) return;
@@ -668,6 +724,7 @@ function togglePause(){
   paint();
 }
 function endWorkout(){
+  if (run && run.phase!=='done'){ bankRound(); record(); }
   clearInterval(ticker); stopSpeech();
   try { wake && wake.release(); } catch(e){}
   run=null; $('run').hidden=true; document.body.style.overflow='';
@@ -711,7 +768,7 @@ function paintTime(left){
 /* everything above is definitions; the app only starts in a browser page (tests load this file without one) */
 if (typeof document !== 'undefined' && document.getElementById('run')){
 /* ---------- boot ---------- */
-buildSteppers(); loadState(); bindSetup(); bindWorkouts(); bindScript(); paintSetup(); loadVoices();
+buildSteppers(); loadState(); bindSetup(); bindWorkouts(); bindScript(); bindTabs(); paintSetup(); loadVoices();
 // Safari can load voices late without saying so
 [250, 1000, 3000].forEach(ms=>setTimeout(()=>{ if(!voices.length) loadVoices(); }, ms));
 // 'click' only: a scroll also ends in touchend, but iPhone does not count it as a tap

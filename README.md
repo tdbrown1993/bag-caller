@@ -46,6 +46,10 @@ The home screen app keeps its **own storage**, separate from Safari. Make your w
 
 Workouts saved in the old single-file version are not moved automatically, because they belong to a different address. In the old version, load each one and tap **Copy list as text**, then in the new app paste it and tap **Save as new workout**. Set the rounds and rest again and tap **Update**.
 
+## Progress
+
+The Progress tab counts workouts with at least 30 seconds of round time: workouts this week against your goal, rounds, bag time and calls. History stays on this device and is not part of the export file.
+
 ## Round script
 
 Turn on **Round script**, add a list for each kind of round (warm-up, power…), type combos using the same notation, then choose a list for each round. One list can serve several rounds. Rounds left on "Main combo list" use your ticked combos. Save the workout to keep the script.
